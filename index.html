@@ -4,6 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#d51f29" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" />
   <title>RRSS 도감 · 야생/트레이너 DB</title>
   <link rel="stylesheet" href="./src/styles.css" />
 </head>
@@ -12,5 +14,10 @@
     <div class="boot-screen">도감 데이터를 불러오는 중...</div>
   </div>
   <script type="module" src="./src/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+    }
+  </script>
 </body>
 </html>

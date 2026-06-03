@@ -1,6 +1,7 @@
 import { AREAS, WILD_ENCOUNTERS, TRAINERS, SPECIAL_BATTLES, SPECIES, DATA_SUMMARY } from './data/gameData.js';
 import { trainerSpriteFor, isNamedTrainer } from './data/trainerImages.js';
 import { displayName, hydrateKoreanNames, onKoNameUpdate, searchNameBlob } from './services/koNames.js';
+import { fetchPokemonProfile, typeKo } from './services/pokemonDetails.js';
 import { areaKo, debounce, escapeHtml, methodKo, normalizeText, num, partyTextKo, pokemonSprite, trainerKo } from './utils.js';
 
 const app = document.querySelector('#app');
@@ -19,7 +20,8 @@ const state = {
   method: 'all',
   trainerKind: 'all',
   limit: 40,
-  koProgress: { completed: 0, total: 0 }
+  koProgress: { completed: 0, total: 0 },
+  pokemonDetailCache: new Map()
 };
 
 const WILD_DATA = ensureBirdsEncounter(WILD_ENCOUNTERS);
@@ -262,6 +264,8 @@ function bindStaticEvents() {
   document.querySelector('#resultHost').addEventListener('click', e => {
     const more = e.target.closest('[data-more]');
     if (more) { state.limit += 40; renderResults(); return; }
+    const pokemon = e.target.closest('[data-pokemon-name]');
+    if (pokemon) { openPokemon(pokemon.dataset.pokemonName); return; }
     const trainer = e.target.closest('[data-trainer-uid]');
     if (trainer) openTrainer(trainer.dataset.trainerUid);
   });
@@ -434,11 +438,123 @@ function encounterRow(row) {
 }
 
 function pokemonChip(name) {
-  return `<button class="pokemon-chip pokemon-chip-v2" title="${escapeHtml(name)}" type="button">
+  return `<button class="pokemon-chip pokemon-chip-v2" title="${escapeHtml(name)}" type="button" data-pokemon-name="${escapeHtml(name)}">
     <img src="${pokemonSprite(name)}" alt="" loading="lazy" onerror="this.remove()" />
     <span>${escapeHtml(displayName(name))}</span>
     <small>${escapeHtml(name)}</small>
   </button>`;
+}
+
+
+function openPokemon(name) {
+  const drawer = document.querySelector('#drawer');
+  const occurrences = pokemonOccurrences(name);
+  drawer.hidden = false;
+  drawer.innerHTML = `<div class="drawer-backdrop" data-close-drawer></div>
+    <section class="drawer-panel drawer-panel-v2 pokemon-drawer">
+      <button class="drawer-close" data-close-drawer>닫기</button>
+      <div class="pokemon-detail-shell">
+        ${pokemonDetailHeader(name, null, true)}
+        ${pokemonOccurrencePanel(name, occurrences)}
+        <div id="pokemonApiDetail" class="pokemon-api-detail loading-detail">
+          <b>도감 데이터를 불러오는 중...</b>
+          <p>타입, 특성, 포획률, 종족값 정보를 온라인 도감에서 가져옵니다.</p>
+        </div>
+      </div>
+    </section>`;
+  loadPokemonProfileIntoDrawer(name, occurrences);
+}
+
+function pokemonOccurrences(name) {
+  return WILD_DATA
+    .filter(row => row.species.includes(name))
+    .map(row => ({ area: row.area, method: row.method, level: row.level, note: row.note || '' }));
+}
+
+function pokemonDetailHeader(name, profile = null, loading = false) {
+  const types = profile?.types?.length ? profile.types : [];
+  return `<section class="pokemon-hero-card">
+    <div class="pokemon-hero-bg"><span></span><i></i><b></b></div>
+    <div class="pokemon-hero-sprite">
+      <img src="${pokemonSprite(name)}" alt="" onerror="this.remove()" />
+    </div>
+    <div class="pokemon-hero-info">
+      <small>${escapeHtml(name)}</small>
+      <h2>${escapeHtml(displayName(name))}</h2>
+      <div class="type-row">
+        ${types.length ? types.map(t => `<span class="type-pill type-${escapeHtml(t)}">${escapeHtml(typeKo(t))}</span>`).join('') : '<span class="type-pill muted">정보 대기</span>'}
+      </div>
+      <div class="hero-mini-stats">
+        <b><span>${escapeHtml(profile?.captureRate ?? (loading ? '?' : '-'))}</span>포획률</b>
+        <b><span>${escapeHtml(profile?.baseExperience ?? '?')}</span>기초EXP</b>
+        <b><span>${escapeHtml(String(profile?.heightM ?? '?'))}</span>m</b>
+        <b><span>${escapeHtml(String(profile?.weightKg ?? '?'))}</span>kg</b>
+      </div>
+    </div>
+  </section>`;
+}
+
+function pokemonOccurrencePanel(name, occurrences) {
+  const areaCount = new Set(occurrences.map(o => o.area)).size;
+  return `<section class="pokemon-info-panel occurrence-panel">
+    <header><b>출현 위치</b><span>${num(areaCount)}개 지역 · ${num(occurrences.length)}개 조우표</span></header>
+    <div class="occurrence-chips">
+      ${occurrences.map(o => `<article>
+        <strong>${escapeHtml(areaKo(o.area))}</strong>
+        <span>${escapeHtml(methodKo(o.method))} · Lv.${escapeHtml(o.level)}</span>
+        ${o.note ? `<small>${escapeHtml(o.note)}</small>` : ''}
+      </article>`).join('') || '<p class="muted-text">현재 야생 출현 데이터에는 없습니다.</p>'}
+    </div>
+  </section>`;
+}
+
+async function loadPokemonProfileIntoDrawer(name, occurrences) {
+  const target = document.querySelector('#pokemonApiDetail');
+  const shell = document.querySelector('.pokemon-detail-shell');
+  if (!target || !shell) return;
+  try {
+    let profile = state.pokemonDetailCache.get(name);
+    if (!profile) {
+      profile = await fetchPokemonProfile(name);
+      state.pokemonDetailCache.set(name, profile);
+    }
+    if (!document.querySelector('#pokemonApiDetail')) return;
+    const hero = shell.querySelector('.pokemon-hero-card');
+    if (hero) hero.outerHTML = pokemonDetailHeader(name, profile, false);
+    target.className = 'pokemon-api-detail';
+    target.innerHTML = pokemonProfileHtml(profile);
+  } catch (error) {
+    target.className = 'pokemon-api-detail error-detail';
+    target.innerHTML = `<b>상세 정보를 불러오지 못했습니다.</b><p>네트워크가 막혀 있어도 출현 위치 데이터는 그대로 사용할 수 있습니다.</p>`;
+  }
+}
+
+function pokemonProfileHtml(profile) {
+  return `<div class="pokemon-info-grid">
+    <section class="pokemon-info-panel">
+      <header><b>특성</b><span>Ability</span></header>
+      <div class="ability-list">
+        ${profile.abilities.map(a => `<p><b>${escapeHtml(a.ko || a.name)}</b><span>${a.hidden ? '숨겨진 특성' : '일반 특성'}</span></p>`).join('') || '<p>-</p>'}
+      </div>
+    </section>
+    <section class="pokemon-info-panel">
+      <header><b>도감 설명</b><span>Flavor</span></header>
+      <p class="flavor-text">${escapeHtml(profile.flavorText || '도감 설명 정보가 없습니다.')}</p>
+    </section>
+    <section class="pokemon-info-panel stat-panel">
+      <header><b>종족값</b><span>Total ${escapeHtml(String(profile.statTotal || 0))}</span></header>
+      <div class="stat-bars">
+        ${profile.stats.map(s => statBar(s)).join('')}
+      </div>
+    </section>
+  </div>`;
+}
+
+function statBar(stat) {
+  const labelMap = { hp: 'HP', attack: '공격', defense: '방어', 'special-attack': '특공', 'special-defense': '특방', speed: '스피드' };
+  const value = Number(stat.value || 0);
+  const width = Math.min(100, Math.round(value / 180 * 100));
+  return `<div class="stat-line"><span>${escapeHtml(labelMap[stat.name] || stat.name)}</span><b>${value}</b><i><em style="width:${width}%"></em></i></div>`;
 }
 
 function trainerKindLabel(t) {

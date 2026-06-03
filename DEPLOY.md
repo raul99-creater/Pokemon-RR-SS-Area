@@ -1,22 +1,19 @@
-# 배포 메모
+# 배포 가이드
 
-이 버전은 정적 웹앱입니다. 별도 빌드 없이 GitHub Pages에 바로 올릴 수 있습니다.
+## GitHub Pages
 
-## 권장 배포 구조
+1. 이 폴더의 모든 파일을 저장소 루트에 업로드합니다.
+2. GitHub 저장소에서 `Settings` → `Pages`로 이동합니다.
+3. `Deploy from a branch`를 선택합니다.
+4. Branch는 `main`, 폴더는 `/root`로 선택합니다.
+5. 저장 후 생성되는 Pages URL로 접속합니다.
 
-```text
-/index.html
-/src/app.js
-/src/styles.css
-/src/data/gameData.js
-/src/data/trainerImages.js
-/src/services/koNames.js
-/src/utils.js
-/.nojekyll
-```
+## 모바일 사용
+
+- 모바일에서는 도감 본체가 가로형으로 고정됩니다.
+- 화면을 좌우로 스크롤하면서 왼쪽 검색 패널과 오른쪽 결과 패널을 사용합니다.
+- Android Chrome에서는 메뉴 → `홈 화면에 추가`로 설치형 앱처럼 사용할 수 있습니다.
 
 ## 주의
 
-- ES Module을 사용하므로 로컬에서 파일 직접 열기보다 간단 서버 실행을 권장합니다.
-- GitHub Pages에서는 별도 설정 없이 동작합니다.
-- 외부 포켓몬 스프라이트 URL을 사용하므로 네트워크가 필요합니다.
+포켓몬 상세 정보는 PokéAPI에서 온라인으로 불러옵니다. 네트워크가 없으면 야생 출현 위치는 표시되지만 타입/특성/포획률 등 API 기반 상세 정보는 표시되지 않을 수 있습니다.
