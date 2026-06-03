@@ -1,0 +1,101 @@
+export const TRAINER_SPRITE_BASE = "https://play.pokemonshowdown.com/sprites/trainers/";
+
+export const NAMED_TRAINER_SPRITES = [
+  ["Brendan", "brendan"],
+  ["May", "may"],
+  ["Wally", "wally"],
+  ["Roxanne", "roxanne-gen6"],
+  ["Brawly", "brawly-gen6"],
+  ["Wattson", "wattson"],
+  ["Flannery", "flannery-gen6"],
+  ["Norman", "norman-gen6"],
+  ["Winona", "winona-gen6"],
+  ["Tate", "tate-gen6"],
+  ["Liza", "liza-gen6"],
+  ["Wallace", "wallace-gen6"],
+  ["Sidney", "sidney"],
+  ["Phoebe", "phoebe-gen6"],
+  ["Glacia", "glacia"],
+  ["Drake", "drake-gen3"],
+  ["Steven", "steven-gen6"],
+  ["Maxie", "maxie-gen6"],
+  ["Archie", "archie-gen6"],
+  ["Tabitha", "tabitha"],
+  ["Shelly", "shelly"],
+  ["Courtney", "courtney"],
+  ["Matt", "matt"],
+  ["Zinnia", "zinnia"],
+  ["Diantha", "diantha"],
+  ["Malva", "malva"],
+  ["Siebold", "siebold"],
+  ["Wikstrom", "wikstrom"],
+  ["Drasna", "drasna"],
+  ["Korrina", "korrina"],
+  ["Olympia", "olympia"],
+  ["Valerie", "valerie"],
+  ["Viola", "viola"],
+  ["Clemont", "clemont"],
+  ["Grant", "grant"],
+  ["Ramos", "ramos"],
+  ["Wulfric", "wulfric"],
+  ["Lisia", "lisia"],
+];
+
+export const CLASS_SPRITES = [
+  ["Team Aqua Grunt", "aquagrunt"],
+  ["Team Magma Grunt", "magmagrunt"],
+  ["Aroma Lady", "aromalady-gen6"],
+  ["Twins", "twins-gen6"],
+  ["Poké Fan", "pokefan-gen6"],
+  ["Fisherman", "fisherman-gen6"],
+  ["Youngster", "youngster-gen6"],
+  ["Bug Catcher", "bugcatcher-gen6"],
+  ["Lass", "lass-gen6"],
+  ["Rich Boy", "richboy-gen6"],
+  ["Lady", "lady-gen6"],
+  ["Schoolkid", "schoolboy"],
+  ["Hiker", "hiker-gen6"],
+  ["Swimmer", "swimmer-gen6"],
+  ["Tuber", "tuber-gen6"],
+  ["Sailor", "sailor-gen6"],
+  ["Beauty", "beauty-gen6"],
+  ["Triathlete", "triathleterunner-gen6"],
+  ["Collector", "collector-gen6"],
+  ["Psychic", "psychic-gen6"],
+  ["Battle Girl", "battlegirl-gen6"],
+  ["Black Belt", "blackbelt-gen6"],
+  ["PKMN Breeder", "breeder-gen6"],
+  ["Bug Maniac", "bugmaniac-gen6"],
+  ["Camper", "camper-gen6"],
+  ["Picknicker", "picnicker-gen6"],
+  ["Picnicker", "picnicker-gen6"],
+  ["Ninja Boy", "ninjaboy-gen6"],
+  ["Parasol Lady", "parasollady-gen6"],
+  ["Poké Maniac", "pokemaniac-gen6"],
+  ["Kindler", "kindler-gen6"],
+  ["Ace Trainer", "acetrainer-gen6"],
+  ["Ace Duo", "aceduo"],
+  ["Fairy Tale Girl", "fairytalegirl"],
+  ["Street Thug", "streetthug"],
+  ["Delinquent", "delinquent"],
+  ["Ruin Maniac", "ruinmaniac-gen6"],
+  ["Backpacker", "backpacker"],
+  ["Expert", "expert-gen6"],
+  ["Guitarist", "guitarist-gen6"],
+  ["Sootopolitan", "wallace-gen6"],
+  ["Champion", "steven-gen6"],
+  ["Elite Four", "acetrainer-gen6"],
+  ["Leader", "acetrainer-gen6"],
+];
+
+export function trainerSpriteFor(name = "") {
+  const named = NAMED_TRAINER_SPRITES.find(([needle]) => name.toLowerCase().includes(needle.toLowerCase()));
+  if (named) return `${TRAINER_SPRITE_BASE}${named[1]}.png`;
+  const klass = CLASS_SPRITES.find(([needle]) => name.toLowerCase().includes(needle.toLowerCase()));
+  if (klass) return `${TRAINER_SPRITE_BASE}${klass[1]}.png`;
+  return null;
+}
+
+export function isNamedTrainer(name = "") {
+  return NAMED_TRAINER_SPRITES.some(([needle]) => name.toLowerCase().includes(needle.toLowerCase())) || /(Leader|Champion|Elite Four|Admin|Lorekeeper)/i.test(name);
+}
